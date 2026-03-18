@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pentatonic Monkey</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="ui">
+      <div class="title">Pentatonic Monkey</div>
+      <div class="subtitle">Jogo rítmico + percepção para guitarristas</div>
+      <div class="instructions">
+        Toque a próxima nota certa dentro da janela de tempo. O macaco só pula
+        quando você acerta.
+      </div>
+
+      <div class="menu">
+        <div class="menu-title">Tema de treino</div>
+        <label class="menu-option">
+          <input type="radio" name="mode" value="perception" checked />
+          Percepção musical (padrões similares)
+        </label>
+        <label class="menu-option">
+          <input type="radio" name="mode" value="scale" />
+          Escalas - Pentatônica de A
+        </label>
+
+        <div class="menu-title">Como medir semelhança</div>
+        <div class="chips">
+          <label class="chip">
+            <input type="checkbox" id="useTranspose" checked /> Transposição
+          </label>
+          <label class="chip">
+            <input type="checkbox" id="useVariant" checked /> Trechos parecidos
+          </label>
+        </div>
+
+        <div class="menu-note">BPM fixo: 80</div>
+      </div>
+
+      <button id="startButton">Iniciar / Ativar Microfone</button>
+      <div id="status">Clique em iniciar para liberar o microfone.</div>
+    </div>
+
+    <div id="game-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

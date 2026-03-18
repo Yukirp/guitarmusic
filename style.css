@@ -1,0 +1,145 @@
+:root {
+  --sky: #f6fbff;
+  --sky-deep: #dbeafe;
+  --sun: #ffd166;
+  --jungle: #2f855a;
+  --ground: #5a3e2b;
+  --ink: #1f2933;
+  --accent: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Nunito", sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at 10% 10%, var(--sun), transparent 40%),
+    linear-gradient(180deg, var(--sky), var(--sky-deep));
+  min-height: 100vh;
+}
+
+#ui {
+  padding: 24px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.title {
+  font-family: "Bungee", cursive;
+  font-size: 32px;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  font-size: 16px;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+.instructions {
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.menu {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(31, 41, 51, 0.08);
+}
+
+.menu-title {
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  margin-bottom: 8px;
+  margin-top: 8px;
+}
+
+.menu-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  padding: 6px 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(47, 133, 90, 0.12);
+}
+
+.menu-note {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+#startButton {
+  margin-top: 16px;
+  padding: 12px 18px;
+  font-size: 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--jungle);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(47, 133, 90, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#startButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 18px rgba(47, 133, 90, 0.4);
+}
+
+#startButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+#status {
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+#game-container {
+  width: min(960px, 96vw);
+  height: min(540px, 54vw);
+  margin: 20px auto 40px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 35px rgba(31, 41, 51, 0.18);
+  border: 2px solid rgba(31, 41, 51, 0.08);
+  background: linear-gradient(180deg, #c5f6fa 0%, #a5d8ff 55%, #ffe8cc 100%);
+}
+
+@media (max-width: 700px) {
+  #ui {
+    padding: 18px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+}
