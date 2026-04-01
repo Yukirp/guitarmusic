@@ -15,32 +15,25 @@ const NOTE_NAMES = [
   "B",
 ];
 
-const TRANSPOSE_OFFSETS = [-7, -5, -3, -2, 2, 3, 5, 7];
-const VARIANT_OFFSETS = [-5, -3, -2, 2, 3, 5];
-const NOTE_RANGE = { min: 52, max: 76 };
+const NOTE_INDEX = NOTE_NAMES.reduce((acc, note, index) => {
+  acc[note] = index;
+  return acc;
+}, {});
 
-function midiToNoteName(midi) {
-  const index = ((midi % 12) + 12) % 12;
-  return NOTE_NAMES[index];
+const PENTATONIC_INTERVALS = {
+  minor: [0, 3, 5, 7, 10],
+  major: [0, 2, 4, 7, 9],
+};
+
+function buildPentatonic(root, scaleType) {
+  const rootIndex = NOTE_INDEX[root] ?? NOTE_INDEX.A;
+  const intervals = PENTATONIC_INTERVALS[scaleType] || PENTATONIC_INTERVALS.minor;
+
+  return intervals.map((interval) => NOTE_NAMES[(rootIndex + interval) % 12]);
 }
 
 function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
-}
-
-function normalizeNotes(notes) {
-  const min = Math.min(...notes);
-  const max = Math.max(...notes);
-  let shift = 0;
-
-  if (max > NOTE_RANGE.max) {
-    shift = -12;
-  }
-  if (min < NOTE_RANGE.min) {
-    shift = 12;
-  }
-
-  return notes.map((note) => note + shift);
 }
 
 export class GameScene extends Phaser.Scene {
@@ -48,559 +41,724 @@ export class GameScene extends Phaser.Scene {
     super("GameScene");
     this.audioInput = audioInput;
     this.options = options;
+    this.runtimeError = null;
   }
 
   create() {
-    this.mode = this.options.mode === "scale" ? "scale" : "perception";
-    this.perceptionOptions = {
-      useTranspose:
-        this.options.perceptionOptions?.useTranspose ?? true,
-      useVariant: this.options.perceptionOptions?.useVariant ?? true,
-    };
+    try {
+      this.songKey = this.options.songKey || "A";
+      this.scaleType = this.options.scaleType === "major" ? "major" : "minor";
+      this.inputMode =
+        this.options.inputMode === "keyboard" ? "keyboard" : "instrument";
+      this.allowedNotes = buildPentatonic(this.songKey, this.scaleType);
+      this.allowedSet = new Set(this.allowedNotes);
+      this.offScaleNote =
+        NOTE_NAMES.find((note) => !this.allowedSet.has(note)) || "C#";
+      this.lastKeyboardNote = null;
+      this.globalKeydownHandler = null;
 
-    this.allowedNotes = ["A", "C", "D", "E", "G"];
-    this.bpm = 80;
-    this.beatInterval = 60000 / this.bpm;
-    this.timingWindow = 250; // ms
-    this.platformSpeed = 260; // px/sec
-    this.groundY = 380;
-    this.monkeyX = 620;
+      this.onStatus =
+        typeof this.options.onStatus === "function" ? this.options.onStatus : null;
 
-    this.score = 0;
-    this.combo = 0;
-    this.isJumping = false;
-    this.isResetting = false;
-    this.awaitingRoundEnd = false;
+      this.platformCount = 18;
+      this.platformGap = 118;
+      this.baseX = this.scale.width * 0.5;
+      this.groundY = this.scale.height - 36;
+      this.worldTop = this.groundY - this.platformCount * this.platformGap - 260;
 
-    this.phraseLibrary = [
-      {
-        name: "Ode à Alegria",
-        intervals: [0, 0, 1, 3, 3, 1, 0, -2],
-      },
-      {
-        name: "Brilha Brilha Estrelinha",
-        intervals: [0, 0, 7, 7, 9, 9, 7],
-      },
-      {
-        name: "Mary Had a Little Lamb",
-        intervals: [0, -2, -4, -2, 0, 0, 0],
-      },
-      {
-        name: "Frère Jacques",
-        intervals: [0, 2, 4, 0, 0, 2, 4, 0],
-      },
-      {
-        name: "Hot Cross Buns",
-        intervals: [0, -2, -4, 0, -2, -4],
-      },
-    ];
+      this.playerLevel = -1;
+      this.isMoving = false;
+      this.isFalling = false;
+      this.isVictory = false;
+      this.moveStartedAt = -1;
 
-    this.roots = [57, 60, 62, 64, 67];
+      this.noteCooldownMs = 240;
+      this.minConfidence = 0.9;
+      this.minRms = 0.01;
+      this.lastTriggeredTime = -9999;
+      this.lastTriggeredNote = null;
 
-    this.createTextures();
-    this.createBackground();
+      this.createTextures();
+      this.createBackground();
+      this.createTower();
+      this.createPlayer();
+      this.createHud();
+      this.createInputControls();
 
-    this.platforms = this.add.group();
-    this.monkey = this.physics.add.sprite(this.monkeyX, this.groundY, "monkey");
-    this.monkey.setOrigin(0.5, 1);
-    this.monkey.body.setAllowGravity(true);
-    this.monkey.body.setSize(40, 40, true);
+      this.cameras.main.setBounds(
+        0,
+        this.worldTop,
+        this.scale.width,
+        this.groundY - this.worldTop + 320
+      );
+      this.cameras.main.startFollow(this.player, false, 0.08, 0.08);
+      this.cameras.main.setDeadzone(220, 120);
+      this.cameras.main.setRoundPixels(true);
 
-    this.createUI();
+      this.audioInput.playBackgroundTrack({ loop: true, volume: 0.45 });
 
-    if (this.mode === "perception") {
-      this.startNewRound();
-    } else {
-      this.nextBeatTime = this.time.now + this.beatInterval;
+      this.highlightNextPlatform();
+      this.refreshHud("Toque a nota da próxima plataforma");
+
+      if (this.onStatus) {
+        const scaleLabel = this.scaleType === "minor" ? "menor" : "maior";
+        this.onStatus(
+          `Música: ${this.options.backgroundTrackName || "faixa local"} | Pentatônica ${this.songKey} ${scaleLabel}`
+        );
+      }
+
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.audioInput.stopBackgroundTrack();
+        if (this.globalKeydownHandler) {
+          document.removeEventListener("keydown", this.globalKeydownHandler);
+          this.globalKeydownHandler = null;
+        }
+      });
+    } catch (error) {
+      this.runtimeError = error;
+      const message =
+        error && error.message ? error.message : "erro desconhecido";
+      if (typeof this.options.onStatus === "function") {
+        this.options.onStatus(`Erro ao criar cena: ${message}`);
+      }
+      this.cameras.main.setBackgroundColor("#2a1010");
+      this.add
+        .text(
+          this.scale.width / 2,
+          this.scale.height / 2,
+          `Erro ao iniciar cena:\n${message}`,
+          {
+            fontFamily: "monospace",
+            fontSize: "18px",
+            color: "#ffd7d7",
+            align: "center",
+          }
+        )
+        .setOrigin(0.5, 0.5);
     }
   }
 
-  createTextures() {
-    const graphics = this.add.graphics();
+  createInputControls() {
+    if (this.inputMode !== "keyboard") {
+      return;
+    }
 
-    graphics.fillStyle(0x6b4226, 1);
-    graphics.fillRoundedRect(0, 0, 80, 18, 6);
-    graphics.generateTexture("platform", 80, 18);
-
-    graphics.clear();
-    graphics.fillStyle(0x8d5524, 1);
-    graphics.fillCircle(26, 26, 24);
-    graphics.fillStyle(0x000000, 1);
-    graphics.fillCircle(18, 20, 3);
-    graphics.fillCircle(32, 20, 3);
-    graphics.fillStyle(0xffffff, 1);
-    graphics.fillCircle(18, 20, 1);
-    graphics.fillCircle(32, 20, 1);
-    graphics.fillStyle(0x5a3e2b, 1);
-    graphics.fillCircle(26, 34, 8);
-    graphics.generateTexture("monkey", 52, 52);
-
-    graphics.destroy();
-  }
-
-  createBackground() {
-    const ground = this.add.rectangle(
-      this.scale.width / 2,
-      this.groundY + 30,
-      this.scale.width,
-      120,
-      0xf0c27b
-    );
-    ground.setDepth(-2);
-
-    const vine = this.add.rectangle(100, 120, 140, 10, 0x2f855a);
-    vine.setAngle(-8);
-    vine.setDepth(-2);
-
-    const vine2 = this.add.rectangle(820, 140, 160, 10, 0x2f855a);
-    vine2.setAngle(12);
-    vine2.setDepth(-2);
-  }
-
-  createUI() {
-    const baseStyle = {
-      fontFamily: "Bungee, sans-serif",
-      fontSize: "15px",
-      color: "#1f2933",
-    };
-
-    const modeLabel = this.mode === "perception" ? "Percepção" : "Escalas";
-    this.modeText = this.add.text(20, 18, `Tema: ${modeLabel}`, baseStyle);
-    this.phaseText = this.add.text(20, 40, "Fase: --", baseStyle);
-    this.detectedText = this.add.text(20, 62, "Detectado: --", baseStyle);
-    this.expectedText = this.add.text(20, 84, "Esperado: --", baseStyle);
-    this.allowedText = this.add.text(20, 106, "", baseStyle);
-
-    this.scoreText = this.add.text(20, 130, "Pontuação: 0", baseStyle);
-    this.comboText = this.add.text(20, 152, "Combo: 0", baseStyle);
-    this.bpmText = this.add.text(20, 174, `BPM: ${this.bpm}`, baseStyle);
-
-    this.feedbackText = this.add.text(
-      this.scale.width / 2,
-      80,
-      "Pronto",
-      {
-        fontFamily: "Bungee, sans-serif",
-        fontSize: "28px",
-        color: "#2f855a",
-      }
-    );
-    this.feedbackText.setOrigin(0.5, 0.5);
-
-    this.sequenceText = this.add.text(
-      this.scale.width / 2,
-      122,
-      "",
-      {
-        fontFamily: "Nunito, sans-serif",
-        fontSize: "16px",
-        color: "#1f2933",
-      }
-    );
-    this.sequenceText.setOrigin(0.5, 0.5);
-
-    this.playedVsExpectedText = this.add.text(
-      this.scale.width / 2,
-      150,
-      "Tocado: -- | Esperado: --",
-      {
-        fontFamily: "Nunito, sans-serif",
-        fontSize: "14px",
-        color: "#1f2933",
-      }
-    );
-    this.playedVsExpectedText.setOrigin(0.5, 0.5);
-  }
-
-  spawnPlatform(spawnTime, noteName, noteMidi = null) {
-    const sprite = this.add.sprite(-80, this.groundY + 12, "platform");
-    sprite.setData("note", noteName);
-    sprite.setData("noteMidi", noteMidi);
-
-    const hitTime =
-      spawnTime + ((this.monkeyX - sprite.x) / this.platformSpeed) * 1000;
-
-    sprite.setData("hitTime", hitTime);
-    sprite.setData("resolved", false);
-
-    this.platforms.add(sprite);
-  }
-
-  getActivePlatform() {
-    let active = null;
-    let earliest = Number.POSITIVE_INFINITY;
-
-    this.platforms.getChildren().forEach((platform) => {
-      if (platform.getData("resolved")) {
+    this.globalKeydownHandler = (event) => {
+      const note = this.getNoteFromKeyboardEvent(event);
+      if (!note) {
         return;
       }
 
-      const hitTime = platform.getData("hitTime");
-      if (hitTime < earliest) {
-        earliest = hitTime;
-        active = platform;
+      if (event.repeat) {
+        return;
       }
-    });
 
-    return active;
-  }
-
-  isAllowed(note) {
-    return this.allowedNotes.includes(note);
-  }
-
-  jump() {
-    if (this.isJumping) {
-      return;
-    }
-
-    this.isJumping = true;
-    this.monkey.body.setVelocityY(-420);
-  }
-
-  handleSuccess(platform, diff, pitch) {
-    platform.setData("resolved", true);
-    platform.setTint(0x6bcb77);
-
-    const timing = Math.abs(diff) <= 100 ? "Perfeito" : "Bom";
-    const points = timing === "Perfeito" ? 150 : 100;
-
-    this.score += points;
-    this.combo += 1;
-
-    this.feedbackText.setText(timing);
-    this.feedbackText.setColor(timing === "Perfeito" ? "#1b9cfc" : "#2ed573");
-    this.playedVsExpectedText.setText(
-      `Tocado: ${pitch.note} | Esperado: ${platform.getData("note")}`
-    );
-
-    this.jump();
-  }
-
-  handleMiss(platform, pitch) {
-    platform.setData("resolved", true);
-    platform.setTint(0xff6b6b);
-
-    const played = pitch && pitch.note ? pitch.note : "--";
-    this.feedbackText.setText("Errou");
-    this.feedbackText.setColor("#ff6b6b");
-    this.playedVsExpectedText.setText(
-      `Tocado: ${played} | Esperado: ${platform.getData("note")}`
-    );
-
-    this.fail();
-  }
-
-  fail() {
-    if (this.isResetting) {
-      return;
-    }
-
-    this.isResetting = true;
-    this.combo = 0;
-    this.score = 0;
-
-    this.monkey.setTint(0xffc2c2);
-    this.monkey.body.setVelocityY(600);
-
-    this.time.delayedCall(800, () => {
-      this.resetLevel();
-    });
-  }
-
-  resetMonkey() {
-    this.monkey.clearTint();
-    this.monkey.setPosition(this.monkeyX, this.groundY);
-    this.monkey.body.setVelocity(0, 0);
-  }
-
-  resetLevel() {
-    this.platforms.clear(true, true);
-    this.resetMonkey();
-    this.isResetting = false;
-    this.awaitingRoundEnd = false;
-
-    this.feedbackText.setText("Pronto");
-    this.feedbackText.setColor("#2f855a");
-    this.playedVsExpectedText.setText("Tocado: -- | Esperado: --");
-
-    if (this.mode === "perception") {
-      this.startNewRound();
-    } else {
-      this.nextBeatTime = this.time.now + this.beatInterval;
-    }
-  }
-
-  startNewRound() {
-    this.platforms.clear(true, true);
-    this.resetMonkey();
-
-    this.currentChallenge = this.generateChallenge();
-    this.phase = "listen";
-    this.listenIndex = 0;
-    this.listenNextTime = this.time.now + this.beatInterval * 0.6;
-    this.responseIndex = 0;
-    this.responseNotes = [];
-    this.awaitingRoundEnd = false;
-
-    const similarityLabel =
-      this.currentChallenge.similarity === "transpose"
-        ? "Transposição"
-        : "Trecho parecido";
-    const baseNames = this.currentChallenge.baseNotes.map(midiToNoteName).join(" ");
-
-    this.phaseText.setText("Fase: Ouça");
-    this.allowedText.setText(
-      `Frase: ${this.currentChallenge.name} | ${similarityLabel}`
-    );
-    this.sequenceText.setText(`Ouça: ${baseNames}`);
-    this.feedbackText.setText("Ouça o motivo");
-    this.feedbackText.setColor("#2f855a");
-  }
-
-  beginResponsePhase(time) {
-    this.phase = "play";
-    this.responseNotes = [...this.currentChallenge.targetNotes];
-    this.responseIndex = 0;
-    this.nextBeatTime = time + this.beatInterval;
-    this.awaitingRoundEnd = false;
-
-    const targetNames = this.responseNotes.map(midiToNoteName);
-    if (targetNames.length > 0) {
-      targetNames[targetNames.length - 1] = "?";
-    }
-
-    this.phaseText.setText("Fase: Toque");
-    this.sequenceText.setText(`Complete: ${targetNames.join(" ")}`);
-    this.feedbackText.setText("Sua vez!");
-    this.feedbackText.setColor("#1b9cfc");
-  }
-
-  generateChallenge() {
-    const phrase = pickRandom(this.phraseLibrary);
-    const root = pickRandom(this.roots);
-    const baseNotes = normalizeNotes(phrase.intervals.map((i) => root + i));
-
-    let similarityOptions = [];
-    if (this.perceptionOptions.useTranspose) {
-      similarityOptions.push("transpose");
-    }
-    if (this.perceptionOptions.useVariant) {
-      similarityOptions.push("variant");
-    }
-    if (similarityOptions.length === 0) {
-      similarityOptions = ["transpose"];
-    }
-
-    const similarity = pickRandom(similarityOptions);
-    let targetRoot = root;
-    let targetIntervals = [...phrase.intervals];
-
-    if (similarity === "transpose") {
-      targetRoot = root + pickRandom(TRANSPOSE_OFFSETS);
-    } else if (similarity === "variant") {
-      const changeIndex = Math.max(1, targetIntervals.length - 1);
-      targetIntervals[changeIndex] += pickRandom(VARIANT_OFFSETS);
-    }
-
-    const targetNotes = normalizeNotes(
-      targetIntervals.map((i) => targetRoot + i)
-    );
-
-    return {
-      name: phrase.name,
-      baseNotes,
-      targetNotes,
-      similarity,
+      event.preventDefault();
+      this.triggerInputNote(note);
     };
+    document.addEventListener("keydown", this.globalKeydownHandler);
+
+    this.createPointerControls();
   }
 
-  updatePlatforms(delta) {
-    this.platforms.getChildren().forEach((platform) => {
-      platform.x += (this.platformSpeed * delta) / 1000;
-      if (platform.x > this.scale.width + 120) {
-        platform.destroy();
-      }
+  triggerInputNote(note) {
+    this.lastKeyboardNote = note;
+
+    if (this.runtimeError || this.isMoving || this.isFalling || this.isVictory) {
+      return;
+    }
+
+    this.processTriggeredNote(note);
+  }
+
+  getNoteFromKeyboardEvent(event) {
+    const byCode = {
+      Digit1: this.allowedNotes[0],
+      Digit2: this.allowedNotes[1],
+      Digit3: this.allowedNotes[2],
+      Digit4: this.allowedNotes[3],
+      Digit5: this.allowedNotes[4],
+      Digit0: this.offScaleNote,
+      Numpad1: this.allowedNotes[0],
+      Numpad2: this.allowedNotes[1],
+      Numpad3: this.allowedNotes[2],
+      Numpad4: this.allowedNotes[3],
+      Numpad5: this.allowedNotes[4],
+      Numpad0: this.offScaleNote,
+    };
+
+    if (byCode[event.code]) {
+      return byCode[event.code];
+    }
+
+    const byKey = {
+      "1": this.allowedNotes[0],
+      "2": this.allowedNotes[1],
+      "3": this.allowedNotes[2],
+      "4": this.allowedNotes[3],
+      "5": this.allowedNotes[4],
+      "0": this.offScaleNote,
+    };
+
+    return byKey[event.key] || null;
+  }
+
+  createPointerControls() {
+    const buttonDefs = [
+      ...this.allowedNotes.map((note, index) => ({
+        note,
+        label: `${index + 1}:${note}`,
+        offScale: false,
+      })),
+      {
+        note: this.offScaleNote,
+        label: `0:${this.offScaleNote}`,
+        offScale: true,
+      },
+    ];
+
+    const buttonWidth = 102;
+    const gap = 10;
+    const totalWidth =
+      buttonDefs.length * buttonWidth + (buttonDefs.length - 1) * gap;
+    const startX = (this.scale.width - totalWidth) / 2 + buttonWidth / 2;
+    const y = this.scale.height - 28;
+
+    this.pointerButtons = [];
+
+    buttonDefs.forEach((button, index) => {
+      const x = startX + index * (buttonWidth + gap);
+      const fillColor = button.offScale ? 0x8a2d2d : 0x6f4f20;
+
+      const bg = this.add
+        .rectangle(x, y, buttonWidth, 34, fillColor, 0.95)
+        .setStrokeStyle(2, 0xd3b36b)
+        .setScrollFactor(0)
+        .setDepth(42)
+        .setInteractive({ useHandCursor: true });
+
+      const text = this.add
+        .text(x, y, button.label, {
+          fontFamily: "Press Start 2P",
+          fontSize: "10px",
+          color: "#f9e6bc",
+        })
+        .setOrigin(0.5, 0.5)
+        .setScrollFactor(0)
+        .setDepth(43)
+        .setInteractive({ useHandCursor: true });
+
+      const trigger = () => {
+        this.triggerInputNote(button.note);
+
+        this.tweens.add({
+          targets: [bg, text],
+          scaleX: 0.94,
+          scaleY: 0.94,
+          yoyo: true,
+          duration: 80,
+          ease: "Sine.InOut",
+        });
+      };
+
+      bg.on("pointerdown", trigger);
+      text.on("pointerdown", trigger);
+
+      this.pointerButtons.push({ bg, text });
     });
   }
 
-  updateMonkey() {
-    if (this.monkey.y >= this.groundY) {
-      this.monkey.y = this.groundY;
-      this.monkey.body.setVelocityY(0);
-      this.isJumping = false;
-    }
+  createTextures() {
+    const g = this.add.graphics();
+
+    g.fillStyle(0x8c6a2f, 1);
+    g.fillRect(0, 0, 140, 28);
+    g.fillStyle(0x6f4f20, 1);
+    g.fillRect(0, 20, 140, 8);
+    g.lineStyle(2, 0xd3b36b, 0.9);
+    g.strokeRect(1, 1, 138, 26);
+    g.generateTexture("towerPlatform", 140, 28);
+
+    g.clear();
+    g.fillStyle(0x111111, 1);
+    g.fillRect(0, 0, 28, 34);
+    g.fillStyle(0xd8b47c, 1);
+    g.fillRect(4, 4, 20, 10);
+    g.fillStyle(0x8a2d2d, 1);
+    g.fillRect(4, 14, 20, 18);
+    g.fillStyle(0xf5e8c8, 1);
+    g.fillRect(10, 20, 8, 8);
+    g.generateTexture("hero", 28, 34);
+
+    g.clear();
+    g.fillStyle(0x4d355f, 1);
+    g.fillRect(0, 0, 18, 18);
+    g.fillStyle(0x6d4d84, 1);
+    g.fillRect(2, 2, 14, 14);
+    g.generateTexture("brick", 18, 18);
+
+    g.destroy();
   }
 
-  updatePitchUI() {
-    const pitch = this.audioInput.getPitchInfo();
+  createBackground() {
+    this.add
+      .rectangle(
+        this.scale.width / 2,
+        this.worldTop + 40,
+        this.scale.width,
+        this.groundY - this.worldTop + 500,
+        0x120d1c
+      )
+      .setDepth(-20);
 
-    if (pitch) {
-      const tunedLabel = pitch.inTune ? "" : " (fora)";
-      this.detectedText.setText(
-        `Detectado: ${pitch.name} ${pitch.cents}c${tunedLabel}`
-      );
-    } else {
-      this.detectedText.setText("Detectado: --");
+    const moon = this.add.circle(this.scale.width - 130, this.worldTop + 140, 48, 0xf4db9f);
+    moon.setDepth(-15);
+    moon.setScrollFactor(0.25);
+
+    for (let i = 0; i < 95; i += 1) {
+      const x = 30 + ((i * 97) % (this.scale.width - 60));
+      const y = this.worldTop + 20 + ((i * 43) % 2100);
+      const star = this.add.rectangle(x, y, 2, 2, 0xf6efcc, 0.65);
+      star.setDepth(-18);
+      star.setScrollFactor(0.15);
     }
 
-    return pitch;
-  }
+    const towerX = this.baseX;
+    const towerHeight = this.groundY - this.worldTop + 320;
 
-  updateScoreUI() {
-    this.scoreText.setText(`Pontuação: ${this.score}`);
-    this.comboText.setText(`Combo: ${this.combo}`);
-  }
+    this.add
+      .rectangle(towerX, this.groundY - towerHeight / 2 + 130, 420, towerHeight, 0x241733)
+      .setDepth(-12);
 
-  allPlatformsResolved() {
-    const platforms = this.platforms.getChildren();
-    if (platforms.length === 0) {
-      return true;
+    for (let y = this.groundY - 40; y > this.worldTop + 20; y -= 36) {
+      for (let x = towerX - 180; x <= towerX + 170; x += 18) {
+        this.add.image(x, y, "brick").setDepth(-10).setAlpha(0.82);
+      }
     }
 
-    return platforms.every((platform) => platform.getData("resolved"));
-  }
-
-  updateScaleMode(time, pitch) {
-    this.phaseText.setText("Fase: Jogo");
-    this.allowedText.setText(`Escala: ${this.allowedNotes.join(" ")}`);
-
-    if (this.isResetting) {
-      return;
+    for (let y = this.groundY - 70; y > this.worldTop + 80; y -= 110) {
+      this.add.rectangle(towerX - 110, y, 10, 16, 0xf7c96a, 0.8).setDepth(-8);
+      this.add.rectangle(towerX + 110, y + 25, 10, 16, 0xf7c96a, 0.8).setDepth(-8);
     }
 
-    if (time >= this.nextBeatTime) {
+    this.add
+      .rectangle(this.scale.width / 2, this.groundY + 28, this.scale.width + 100, 80, 0x221728)
+      .setDepth(-5);
+  }
+
+  createTower() {
+    this.platforms = [];
+
+    const laneOffsets = [-190, -60, 70, 200];
+
+    for (let i = 0; i < this.platformCount; i += 1) {
+      const lane = laneOffsets[i % laneOffsets.length];
+      const x = this.baseX + lane + Phaser.Math.Between(-14, 14);
+      const y = this.groundY - (i + 1) * this.platformGap;
       const note = pickRandom(this.allowedNotes);
-      this.spawnPlatform(time, note);
-      this.nextBeatTime += this.beatInterval;
-    }
 
-    const active = this.getActivePlatform();
-    this.expectedText.setText(
-      active ? `Esperado: ${active.getData("note")}` : "Esperado: --"
-    );
+      const platform = this.add.image(x, y, "towerPlatform");
+      platform.setDepth(3);
+      platform.setData("index", i);
+      platform.setData("note", note);
 
-    if (this.isResetting || !active) {
-      return;
-    }
+      const noteLabel = this.add.text(x, y - 1, note, {
+        fontFamily: "Press Start 2P",
+        fontSize: "12px",
+        color: "#f9e6bc",
+      });
+      noteLabel.setOrigin(0.5, 0.5);
+      noteLabel.setDepth(4);
 
-    const hitTime = active.getData("hitTime");
-    const diff = time - hitTime;
-
-    if (pitch && pitch.inTune && Math.abs(diff) <= this.timingWindow) {
-      if (this.isAllowed(pitch.note) && pitch.note === active.getData("note")) {
-        this.handleSuccess(active, diff, pitch);
-      } else {
-        this.handleMiss(active, pitch);
-      }
-    }
-
-    if (!active.getData("resolved") && diff > this.timingWindow) {
-      this.handleMiss(active, pitch);
-    }
-  }
-
-  updatePerceptionMode(time) {
-    if (this.isResetting) {
-      return;
-    }
-
-    if (this.phase === "listen") {
-      this.expectedText.setText("Esperado: --");
-
-      if (time >= this.listenNextTime) {
-        const note = this.currentChallenge.baseNotes[this.listenIndex];
-        if (note !== undefined) {
-          this.audioInput.playNote(note, 320);
-        }
-
-        this.listenIndex += 1;
-        this.listenNextTime += this.beatInterval;
-
-        if (this.listenIndex >= this.currentChallenge.baseNotes.length) {
-          this.beginResponsePhase(time);
-        }
-      }
-
-      return;
-    }
-
-    if (this.phase === "play") {
-      if (
-        time >= this.nextBeatTime &&
-        this.responseIndex < this.responseNotes.length
-      ) {
-        const noteMidi = this.responseNotes[this.responseIndex];
-        const noteName = midiToNoteName(noteMidi);
-        this.spawnPlatform(time, noteName, noteMidi);
-        this.responseIndex += 1;
-        this.nextBeatTime += this.beatInterval;
-
-        if (this.responseIndex >= this.responseNotes.length) {
-          this.awaitingRoundEnd = true;
-        }
-      }
-    }
-  }
-
-  evaluateActivePlatform(time, pitch) {
-    const active = this.getActivePlatform();
-    this.expectedText.setText(
-      active ? `Esperado: ${active.getData("note")}` : "Esperado: --"
-    );
-
-    if (this.isResetting || !active) {
-      return;
-    }
-
-    const hitTime = active.getData("hitTime");
-    const diff = time - hitTime;
-
-    if (pitch && pitch.inTune && Math.abs(diff) <= this.timingWindow) {
-      if (pitch.note === active.getData("note")) {
-        this.handleSuccess(active, diff, pitch);
-      } else {
-        this.handleMiss(active, pitch);
-      }
-    }
-
-    if (!active.getData("resolved") && diff > this.timingWindow) {
-      this.handleMiss(active, pitch);
-    }
-  }
-
-  checkRoundCompletion(time) {
-    if (!this.awaitingRoundEnd || this.isResetting) {
-      return;
-    }
-
-    if (this.allPlatformsResolved()) {
-      this.awaitingRoundEnd = false;
-      this.feedbackText.setText("Sequência completa!");
-      this.feedbackText.setColor("#2f855a");
-
-      this.time.delayedCall(700, () => {
-        if (!this.isResetting) {
-          this.startNewRound();
-        }
+      this.platforms.push({
+        sprite: platform,
+        label: noteLabel,
+        x,
+        y,
+        note,
+        index: i,
       });
     }
+
+    this.add
+      .rectangle(this.baseX, this.groundY + 6, 220, 28, 0x7a5b2d)
+      .setDepth(2)
+      .setStrokeStyle(2, 0xd3b36b);
   }
 
-  update(time, delta) {
-    this.updatePlatforms(delta);
-    this.updateMonkey();
+  createPlayer() {
+    this.player = this.add.sprite(this.baseX, this.groundY - 8, "hero");
+    this.player.setOrigin(0.5, 1);
+    this.player.setDepth(10);
 
-    const pitch = this.updatePitchUI();
-    this.updateScoreUI();
+    this.playerShadow = this.add.ellipse(this.baseX, this.groundY + 6, 38, 12, 0x000000, 0.3);
+    this.playerShadow.setDepth(1);
+  }
 
-    if (this.mode === "perception") {
-      this.updatePerceptionMode(time);
-      this.evaluateActivePlatform(time, pitch);
-      this.checkRoundCompletion(time);
+  createHud() {
+    const hudSmall = {
+      fontFamily: "Press Start 2P",
+      fontSize: "10px",
+      color: "#f4dfb0",
+    };
+
+    this.titleText = this.add.text(16, 14, "PENTATONIC KING", {
+      fontFamily: "Press Start 2P",
+      fontSize: "12px",
+      color: "#f3bf55",
+    });
+    this.titleText.setScrollFactor(0);
+
+    const scaleLabel = this.scaleType === "minor" ? "Menor" : "Maior";
+
+    this.keyText = this.add.text(16, 36, `Tom: ${this.songKey} ${scaleLabel}`, hudSmall);
+    this.keyText.setScrollFactor(0);
+
+    this.allowedText = this.add.text(
+      16,
+      54,
+      `Pentatonica: ${this.allowedNotes.join(" ")}`,
+      hudSmall
+    );
+    this.allowedText.setScrollFactor(0);
+
+    this.progressText = this.add.text(16, 72, "Progresso: 0/18", hudSmall);
+    this.progressText.setScrollFactor(0);
+
+    this.expectedText = this.add.text(16, 90, "Proxima: --", hudSmall);
+    this.expectedText.setScrollFactor(0);
+
+    this.detectedText = this.add.text(16, 108, "Detectado: --", hudSmall);
+    this.detectedText.setScrollFactor(0);
+
+    const controlsLabel =
+      this.inputMode === "keyboard"
+        ? `Teclas: 1-5 notas | 0 derruba (acerte a Proxima)`
+        : "Controle: instrumento em tempo real";
+    this.controlsText = this.add.text(16, 126, controlsLabel, {
+      fontFamily: "Press Start 2P",
+      fontSize: "9px",
+      color: "#e7cd94",
+    });
+    this.controlsText.setScrollFactor(0);
+
+    this.feedbackText = this.add.text(this.scale.width / 2, 26, "", {
+      fontFamily: "Press Start 2P",
+      fontSize: "12px",
+      color: "#f6edcf",
+      align: "center",
+    });
+    this.feedbackText.setOrigin(0.5, 0);
+    this.feedbackText.setScrollFactor(0);
+  }
+
+  refreshHud(message, color = "#f6edcf") {
+    const next = this.getNextPlatform();
+
+    this.progressText.setText(`Progresso: ${Math.max(0, this.playerLevel + 1)}/${this.platformCount}`);
+    this.expectedText.setText(next ? `Proxima: ${next.note}` : "Proxima: TOPO");
+
+    if (message) {
+      this.feedbackText.setText(message);
+      this.feedbackText.setColor(color);
+    }
+  }
+
+  getNextPlatform() {
+    return this.platforms[this.playerLevel + 1] || null;
+  }
+
+  clearPulseTween() {
+    if (this.nextPlatformTween) {
+      this.nextPlatformTween.stop();
+      this.nextPlatformTween = null;
+    }
+  }
+
+  highlightNextPlatform() {
+    this.clearPulseTween();
+
+    const next = this.getNextPlatform();
+    if (!next) {
       return;
     }
 
-    this.updateScaleMode(time, pitch);
+    this.nextPlatformTween = this.tweens.add({
+      targets: next.sprite,
+      alpha: { from: 1, to: 0.62 },
+      yoyo: true,
+      repeat: -1,
+      duration: 300,
+      ease: "Sine.InOut",
+    });
+  }
+
+  onCorrectNote(platformData) {
+    if (this.isMoving || this.isFalling || this.isVictory) {
+      return;
+    }
+
+    this.isMoving = true;
+    this.moveStartedAt = this.time.now;
+    this.clearPulseTween();
+
+    platformData.sprite.setAlpha(1);
+    platformData.sprite.setTint(0x69c47a);
+    platformData.label.setColor("#102311");
+
+    const jumpTopY = Math.min(this.player.y, platformData.y - 80);
+
+    const completeJump = () => {
+      this.playerLevel = platformData.index;
+      this.isMoving = false;
+      this.moveStartedAt = -1;
+
+      if (this.playerLevel >= this.platformCount - 1) {
+        this.onVictory();
+        return;
+      }
+
+      this.refreshHud("Acerto! Subiu.", "#73e089");
+      this.highlightNextPlatform();
+    };
+
+    const onTweenUpdate = () => {
+      this.playerShadow.x = this.player.x;
+    };
+
+    try {
+      if (!this.tweens || typeof this.tweens.add !== "function") {
+        this.player.setPosition(platformData.x, platformData.y - 12);
+        onTweenUpdate();
+        completeJump();
+        return;
+      }
+
+      this.tweens.add({
+        targets: this.player,
+        x: platformData.x,
+        y: jumpTopY,
+        duration: 210,
+        ease: "Sine.Out",
+        onUpdate: onTweenUpdate,
+        onComplete: () => {
+          this.tweens.add({
+            targets: this.player,
+            x: platformData.x,
+            y: platformData.y - 12,
+            duration: 240,
+            ease: "Sine.In",
+            onUpdate: onTweenUpdate,
+            onComplete: completeJump,
+            onStop: () => this.recoverMovementLock("Pulo interrompido."),
+          });
+        },
+        onStop: () => this.recoverMovementLock("Pulo interrompido."),
+      });
+    } catch (_error) {
+      this.recoverMovementLock("Falha de animação. Tentando continuar.");
+    }
+  }
+
+  recoverMovementLock(message) {
+    this.isMoving = false;
+    this.moveStartedAt = -1;
+    if (message) {
+      this.refreshHud(message, "#ffd88a");
+    }
+  }
+
+  onScaleNoteButWrong(note) {
+    if (this.isMoving || this.isFalling || this.isVictory) {
+      return;
+    }
+
+    const next = this.getNextPlatform();
+    this.refreshHud(
+      `Nota ${note} na escala, mas esperava ${next ? next.note : "--"}`,
+      "#f3d48a"
+    );
+
+    this.tweens.add({
+      targets: this.player,
+      x: this.player.x + Phaser.Math.Between(-6, 6),
+      duration: 80,
+      yoyo: true,
+      repeat: 1,
+      ease: "Sine.InOut",
+      onComplete: () => {
+        this.player.x = Math.round(this.player.x);
+      },
+    });
+  }
+
+  onWrongScaleNote(note) {
+    if (this.isFalling || this.isVictory) {
+      return;
+    }
+
+    this.isFalling = true;
+    this.isMoving = false;
+    this.clearPulseTween();
+
+    this.player.setTint(0xd65a5a);
+    this.cameras.main.shake(220, 0.008);
+    this.refreshHud(`Nota ${note} fora da pentatonica. Caiu!`, "#ff8080");
+
+    const dropDuration = 520 + Math.max(0, this.playerLevel + 1) * 24;
+    const targetX = this.baseX;
+    const targetY = this.groundY - 8;
+    const hasDistanceToFall =
+      Math.abs(this.player.x - targetX) > 1 ||
+      Math.abs(this.player.y - targetY) > 1 ||
+      this.playerLevel >= 0;
+
+    if (!hasDistanceToFall) {
+      this.time.delayedCall(180, () => {
+        this.finishFallReset();
+      });
+      return;
+    }
+
+    this.tweens.add({
+      targets: this.player,
+      x: targetX,
+      y: targetY,
+      duration: dropDuration,
+      ease: "Quad.In",
+      onUpdate: () => {
+        this.playerShadow.x = this.player.x;
+      },
+      onComplete: () => {
+        this.finishFallReset();
+      },
+    });
+  }
+
+  finishFallReset() {
+    this.player.clearTint();
+    this.playerLevel = -1;
+    this.isFalling = false;
+
+    this.platforms.forEach((platform) => {
+      platform.sprite.clearTint();
+      platform.sprite.setAlpha(1);
+      platform.label.setColor("#f9e6bc");
+    });
+
+    this.refreshHud("Retornou ao inicio.", "#f6edcf");
+    this.highlightNextPlatform();
+  }
+
+  onVictory() {
+    this.isVictory = true;
+    this.clearPulseTween();
+    this.refreshHud("Rei da torre!", "#f7d77f");
+
+    this.tweens.add({
+      targets: this.player,
+      y: this.player.y - 18,
+      yoyo: true,
+      repeat: 5,
+      duration: 180,
+      ease: "Sine.InOut",
+      onUpdate: () => {
+        this.playerShadow.x = this.player.x;
+      },
+    });
+
+    if (this.onStatus) {
+      this.onStatus("Vitoria! Você chegou ao topo.");
+    }
+  }
+
+  processTriggeredNote(note) {
+    const next = this.getNextPlatform();
+    if (!next) {
+      return;
+    }
+
+    if (!this.allowedSet.has(note)) {
+      this.onWrongScaleNote(note);
+      return;
+    }
+
+    if (note === next.note) {
+      this.onCorrectNote(next);
+      return;
+    }
+
+    this.onScaleNoteButWrong(note);
+  }
+
+  updatePitchDisplay(pitch) {
+    if (this.inputMode === "keyboard") {
+      const label = this.lastKeyboardNote || "--";
+      this.detectedText.setText(`Detectado: ${label} [teclado]`);
+      return;
+    }
+
+    if (!pitch) {
+      this.detectedText.setText("Detectado: --");
+      return;
+    }
+
+    const suffix = pitch.inTune ? "" : " ~";
+    this.detectedText.setText(`Detectado: ${pitch.name} (${pitch.cents}c)${suffix}`);
+  }
+
+  shouldTriggerNote(time, pitch) {
+    if (!pitch || !pitch.inTune) {
+      return false;
+    }
+
+    if (pitch.confidence < this.minConfidence || pitch.rms < this.minRms) {
+      return false;
+    }
+
+    const sameNote = pitch.note === this.lastTriggeredNote;
+    if (sameNote && time - this.lastTriggeredTime < this.noteCooldownMs) {
+      return false;
+    }
+
+    if (!sameNote && time - this.lastTriggeredTime < 110) {
+      return false;
+    }
+
+    return true;
+  }
+
+  update(time) {
+    if (this.runtimeError) {
+      return;
+    }
+
+    if (this.inputMode === "keyboard") {
+      if (
+        this.isMoving &&
+        this.moveStartedAt > 0 &&
+        time - this.moveStartedAt > 2200
+      ) {
+        this.recoverMovementLock("Destravado.");
+      }
+      this.updatePitchDisplay(null);
+      return;
+    }
+
+    const pitch = this.audioInput.getPitchInfo();
+    this.updatePitchDisplay(pitch);
+
+    if (this.isMoving || this.isFalling || this.isVictory) {
+      return;
+    }
+
+    if (!this.shouldTriggerNote(time, pitch)) {
+      return;
+    }
+
+    this.lastTriggeredTime = time;
+    this.lastTriggeredNote = pitch.note;
+
+    this.processTriggeredNote(pitch.note);
   }
 }
