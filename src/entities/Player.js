@@ -6,11 +6,11 @@ export class Player {
     this.scene = scene;
     this.groundY = groundY;
 
-    this.sprite = scene.add.sprite(x, groundY - 8, "hero");
+    this.sprite = scene.add.sprite(x, groundY - 20, "hero");
     this.sprite.setOrigin(0.5, 1);
     this.sprite.setDepth(10);
 
-    this.shadow = scene.add.ellipse(x, groundY + 6, 38, 12, 0x000000, 0.3);
+    this.shadow = scene.add.ellipse(x, groundY - 14, 38, 10, 0x000000, 0.25);
     this.shadow.setDepth(1);
   }
 
@@ -59,7 +59,7 @@ export class Player {
   }
 
   fallTo(baseX, onComplete) {
-    const targetY = this.groundY - 8;
+    const targetY = this.groundY - 20;
     const hasDistance =
       Math.abs(this.sprite.x - baseX) > 1 ||
       Math.abs(this.sprite.y - targetY) > 1;

@@ -11,6 +11,9 @@
     />
   </head>
   <body>
+    <!-- Falling musical notes background -->
+    <div id="notes-bg" aria-hidden="true"></div>
+
     <main id="app">
       <!-- Title -->
       <header id="brand">
@@ -19,7 +22,53 @@
       </header>
 
       <!-- Game viewport (dominant area) -->
-      <section id="game-container" aria-label="Area do jogo"></section>
+      <section id="game-container" aria-label="Area do jogo">
+        <!-- Insert coin overlay (before game starts) -->
+        <div id="insert-coin" class="insert-coin">
+          <!-- Pixel art coin -->
+          <svg class="coin" viewBox="0 0 32 32" width="80" height="80" fill="none">
+            <rect x="10" y="1" width="12" height="2" fill="#d9a441"/>
+            <rect x="7" y="3" width="3" height="2" fill="#d9a441"/>
+            <rect x="22" y="3" width="3" height="2" fill="#d9a441"/>
+            <rect x="5" y="5" width="2" height="2" fill="#d9a441"/>
+            <rect x="25" y="5" width="2" height="2" fill="#d9a441"/>
+            <rect x="4" y="7" width="1" height="2" fill="#d9a441"/>
+            <rect x="27" y="7" width="1" height="2" fill="#d9a441"/>
+            <rect x="3" y="9" width="1" height="14" fill="#d9a441"/>
+            <rect x="28" y="9" width="1" height="14" fill="#d9a441"/>
+            <rect x="4" y="23" width="1" height="2" fill="#d9a441"/>
+            <rect x="27" y="23" width="1" height="2" fill="#d9a441"/>
+            <rect x="5" y="25" width="2" height="2" fill="#d9a441"/>
+            <rect x="25" y="25" width="2" height="2" fill="#d9a441"/>
+            <rect x="7" y="27" width="3" height="2" fill="#d9a441"/>
+            <rect x="22" y="27" width="3" height="2" fill="#d9a441"/>
+            <rect x="10" y="29" width="12" height="2" fill="#d9a441"/>
+            <!-- Inner circle highlight -->
+            <rect x="7" y="5" width="18" height="22" fill="#b8872e"/>
+            <rect x="5" y="7" width="22" height="18" fill="#b8872e"/>
+            <rect x="4" y="9" width="24" height="14" fill="#b8872e"/>
+            <!-- Inner shine -->
+            <rect x="9" y="5" width="10" height="2" fill="#f7d77f"/>
+            <rect x="7" y="7" width="6" height="2" fill="#f7d77f"/>
+            <rect x="5" y="9" width="5" height="4" fill="#f7d77f"/>
+            <rect x="5" y="13" width="3" height="4" fill="#e8c050"/>
+            <!-- Dollar sign -->
+            <rect x="15" y="8" width="2" height="2" fill="#7a5518"/>
+            <rect x="12" y="10" width="8" height="2" fill="#7a5518"/>
+            <rect x="11" y="12" width="3" height="2" fill="#7a5518"/>
+            <rect x="12" y="14" width="8" height="2" fill="#7a5518"/>
+            <rect x="18" y="16" width="3" height="2" fill="#7a5518"/>
+            <rect x="12" y="18" width="8" height="2" fill="#7a5518"/>
+            <rect x="15" y="20" width="2" height="2" fill="#7a5518"/>
+          </svg>
+          <p class="insert-text">INSERT COIN</p>
+          <button id="coinPlayBtn" class="coin-play-btn" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            JOGAR
+          </button>
+          <p class="insert-hint">configure abaixo e pressione JOGAR</p>
+        </div>
+      </section>
 
       <!-- Compact config panel below game -->
       <section id="ui" aria-label="Configuracao do jogo">
@@ -84,10 +133,16 @@
         <!-- Actions row -->
         <div class="actions-row">
           <p id="status" class="status-text">Escolha o tom e clique em jogar.</p>
-          <button id="startButton" type="button">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            JOGAR
-          </button>
+          <div class="actions-buttons">
+            <button id="startButton" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              JOGAR
+            </button>
+            <button id="restartButton" type="button" class="restart-btn" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              REINICIAR
+            </button>
+          </div>
         </div>
       </section>
     </main>

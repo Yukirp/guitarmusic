@@ -4,6 +4,7 @@
 
 @import url("src/styles/variables.css");
 @import url("src/styles/reset.css");
+@import url("src/styles/notes-bg.css");
 @import url("src/styles/layout.css");
 @import url("src/styles/game.css");
 @import url("src/styles/config.css");

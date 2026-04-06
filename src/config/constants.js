@@ -3,15 +3,15 @@
 
 export const GAME = {
   width: 960,
-  height: 540,
+  height: 580,
   backgroundColor: "#100b19",
 };
 
 export const TOWER = {
   platformCount: 18,
-  platformGap: 118,
-  laneOffsets: [-190, -60, 70, 200],
-  laneJitter: 14,
+  platformGap: 155,
+  laneOffsets: [-110, -35, 35, 110],
+  laneJitter: 10,
 };
 
 export const PLAYER = {
@@ -32,7 +32,7 @@ export const CAMERA = {
   lerpX: 0.08,
   lerpY: 0.08,
   deadzoneWidth: 220,
-  deadzoneHeight: 120,
+  deadzoneHeight: 20,
   parallaxMoon: 0.25,
   parallaxStars: 0.15,
 };

@@ -58,7 +58,7 @@ export class GameScene extends Phaser.Scene {
     this.offScaleNote = findOffScaleNote(this.allowedSet);
 
     this.baseX = this.scale.width * 0.5;
-    this.groundY = this.scale.height - 36;
+    this.groundY = this.scale.height;
     this.worldTop = this.groundY - TOWER.platformCount * TOWER.platformGap - 260;
     this.playerLevel = -1;
 
@@ -79,7 +79,8 @@ export class GameScene extends Phaser.Scene {
       inputMode: this.inputMode,
     });
 
-    this.player = new Player(this, this.baseX, this.groundY);
+    this.playerStartX = this.baseX - 260;
+    this.player = new Player(this, this.playerStartX, this.groundY);
 
     this.hud = new HudRenderer(this, {
       songKey: this.songKey,
@@ -100,22 +101,26 @@ export class GameScene extends Phaser.Scene {
     this.inputManager.activate(this);
 
     this.fx = new ParticleEffects(this);
-    this.fx.ambientTwinkle(this.worldTop, this.groundY);
 
     this.hud.setRestartCallback(() => this._restartGame());
     this.hud.setNoteClickCallback((note) => this._onNoteTriggered(note));
   }
 
   _initCamera() {
+    // Bounds: top of tower to bottom of display (groundY = scale.height)
+    const boundsHeight = this.groundY - this.worldTop;
     this.cameras.main.setBounds(
       0,
       this.worldTop,
       this.scale.width,
-      this.groundY - this.worldTop + 320
+      boundsHeight
     );
     this.cameras.main.startFollow(this.player.sprite, false, CAMERA.lerpX, CAMERA.lerpY);
     this.cameras.main.setDeadzone(CAMERA.deadzoneWidth, CAMERA.deadzoneHeight);
     this.cameras.main.setRoundPixels(true);
+
+    // Start with the camera showing the ground at the bottom of the screen
+    this.cameras.main.scrollY = this.groundY - this.scale.height;
   }
 
   _startGame() {
@@ -237,7 +242,7 @@ export class GameScene extends Phaser.Scene {
     // Fall trail
     const fallTimer = this.fx.fallTrail(this.player.sprite, 520);
 
-    this.player.fallTo(this.baseX, () => {
+    this.player.fallTo(this.playerStartX, () => {
       if (fallTimer) fallTimer.destroy();
       this.player.clearTint();
       this.playerLevel = -1;
@@ -245,7 +250,7 @@ export class GameScene extends Phaser.Scene {
       this.tower.resetAll();
 
       // Landing dust on ground
-      this.fx.landingBurst(this.baseX, this.groundY);
+      this.fx.landingBurst(this.playerStartX, this.groundY);
 
       this._refreshHud("Retornou ao inicio.", "#f6edcf");
       this.tower.highlightNext(this.playerLevel);

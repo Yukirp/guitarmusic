@@ -285,3 +285,41 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
+
+/* Actions buttons container */
+.actions-buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Restart Button */
+.restart-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--paper-dim);
+  font-family: "Press Start 2P", monospace;
+  font-size: 9px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.restart-btn:hover {
+  background: rgba(217, 164, 65, 0.1);
+  border-color: var(--gold-dim);
+  color: var(--gold);
+}
+
+.restart-btn:active {
+  transform: translateY(1px);
+}
+
+.restart-btn svg {
+  flex-shrink: 0;
+}

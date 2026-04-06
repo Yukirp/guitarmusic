@@ -107,9 +107,11 @@ export class Tower {
           : note;
 
       const label = this.scene.add.text(x, y - 1, displayText, {
-        fontFamily: "Press Start 2P",
-        fontSize: this.inputMode === "keyboard" ? "10px" : "12px",
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: this.inputMode === "keyboard" ? "11px" : "13px",
         color: "#f9e6bc",
+        stroke: "#2d1e3f",
+        strokeThickness: 2,
       });
       label.setOrigin(0.5, 0.5);
       label.setDepth(4);
@@ -119,10 +121,16 @@ export class Tower {
   }
 
   _createGroundPlatform(baseX, groundY) {
+    // Stone floor at the very bottom — wide, part of the tower base
     this.scene.add
-      .rectangle(baseX, groundY + 6, 220, 28, 0x7a5b2d)
+      .rectangle(baseX, groundY - 8, 460, 24, 0x3a254d)
       .setDepth(2)
-      .setStrokeStyle(2, 0xd3b36b);
+      .setStrokeStyle(1, 0xb8923a);
+
+    // Gold trim on top
+    this.scene.add
+      .rectangle(baseX, groundY - 19, 460, 2, 0xd9a441, 0.6)
+      .setDepth(2.1);
   }
 
   _clearPulseTween() {

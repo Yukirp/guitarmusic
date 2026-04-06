@@ -1,6 +1,7 @@
 // main.js
 // Ponto de entrada: configuracao da UI e inicializacao do jogo.
 
+import "./src/rendering/NotesBg.js";
 import { AudioInput } from "./src/music/AudioInput.js";
 import { GameScene } from "./src/scenes/GameScene.js";
 import { GAME } from "./src/config/constants.js";
@@ -10,6 +11,8 @@ const statusEl = document.getElementById("status");
 const bgMusicInput = document.getElementById("bgMusicInput");
 const songKeySelect = document.getElementById("songKey");
 const scaleTypeSelect = document.getElementById("scaleType");
+let insertCoinEl = document.getElementById("insert-coin");
+const restartButton = document.getElementById("restartButton");
 
 // New UI elements
 const testModeBtn = document.getElementById("testMode");
@@ -20,6 +23,9 @@ const uploadLabel = document.getElementById("uploadLabel");
 const removeMusicBtn = document.getElementById("removeMusic");
 
 let gameInstance = null;
+
+// Template for insert-coin overlay (needed to recreate after restart clears innerHTML)
+const INSERT_COIN_HTML = insertCoinEl ? insertCoinEl.outerHTML : "";
 
 // ── Global music player (independent of game) ──
 let musicAudio = null; // AudioInput instance for background music
@@ -125,6 +131,18 @@ removeMusicBtn.addEventListener("click", (e) => {
   removeMusic();
 });
 
+// ── Coin play button → triggers start ──
+function bindCoinPlayBtn() {
+  const btn = document.getElementById("coinPlayBtn");
+  if (btn) btn.addEventListener("click", () => startButton.click());
+}
+bindCoinPlayBtn();
+
+// ── Restart button ──
+restartButton.addEventListener("click", () => {
+  window.dispatchEvent(new Event("pentatonic-restart"));
+});
+
 // ── Start game ──
 startButton.addEventListener("click", async () => {
   if (gameInstance) {
@@ -221,6 +239,7 @@ startButton.addEventListener("click", async () => {
     : "Microfone ativo. Toque as notas para subir.";
 
   try {
+    if (insertCoinEl) insertCoinEl.classList.add("hidden");
     gameInstance = new Phaser.Game(config);
   } catch (error) {
     startButton.disabled = false;
@@ -232,6 +251,7 @@ startButton.addEventListener("click", async () => {
 
   setStatus(readyMessage);
   startButton.style.display = "none";
+  restartButton.hidden = false;
 });
 
 // ── Restart handler (full restart, keeps config) ──
@@ -245,12 +265,18 @@ window.addEventListener("pentatonic-restart", () => {
   const container = document.getElementById("game-container");
   container.innerHTML = "";
 
+  // Recreate insert-coin overlay (innerHTML="" destroyed it)
+  container.insertAdjacentHTML("beforeend", INSERT_COIN_HTML);
+  insertCoinEl = document.getElementById("insert-coin");
+  bindCoinPlayBtn();
+
   // Remove any leftover HUD toast
   document.querySelectorAll(".hud-toast").forEach((el) => el.remove());
 
-  // Restore start button
+  // Restore start button, hide restart
   startButton.style.display = "";
   startButton.disabled = false;
+  restartButton.hidden = true;
   syncStartButtonLabel();
   setStatus("Configuracoes mantidas. Clique em jogar para reiniciar.");
 });
