@@ -1,7 +1,7 @@
-// audio.js
-// Microphone setup, pitch extraction and background music playback.
+// src/music/AudioInput.js
+// Captura de microfone, deteccao de pitch e playback de faixa de fundo.
 
-import { autoCorrelate, frequencyToNoteInfo } from "./pitchDetection.js";
+import { autoCorrelate, frequencyToNoteInfo } from "./pitchDetector.js";
 
 export class AudioInput {
   constructor(options = {}) {
@@ -62,15 +62,12 @@ export class AudioInput {
     if (!this.audioContext) {
       throw new Error("Audio context not initialized.");
     }
-
     if (!file) {
       throw new Error("No background audio file provided.");
     }
 
     const fileData = await file.arrayBuffer();
-    this.backgroundBuffer = await this.audioContext.decodeAudioData(
-      fileData.slice(0)
-    );
+    this.backgroundBuffer = await this.audioContext.decodeAudioData(fileData.slice(0));
   }
 
   playBackgroundTrack(options = {}) {
@@ -88,7 +85,6 @@ export class AudioInput {
 
     source.buffer = this.backgroundBuffer;
     source.loop = loop;
-
     gain.gain.setValueAtTime(volume, this.audioContext.currentTime);
 
     source.connect(gain);
@@ -101,7 +97,6 @@ export class AudioInput {
     };
 
     source.start(0);
-
     this.backgroundSource = source;
     this.backgroundGain = gain;
     return true;

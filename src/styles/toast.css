@@ -1,0 +1,135 @@
+/* Feedback Toast — Super Animated */
+.hud-toast {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.5) rotate(-3deg);
+  z-index: 20;
+  font-family: "Press Start 2P", monospace;
+  font-size: 13px;
+  padding: 10px 22px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  white-space: nowrap;
+  filter: blur(4px);
+}
+
+.hud-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  filter: blur(0);
+}
+
+.hud-toast.success {
+  color: #1a3020;
+  background: var(--success);
+  box-shadow:
+    0 0 30px rgba(93, 217, 122, 0.4),
+    0 0 60px rgba(93, 217, 122, 0.15),
+    0 4px 0 #2a7040;
+  animation: none;
+}
+
+.hud-toast.success.visible {
+  animation: toastSuccessPop 0.5s ease-out;
+}
+
+.hud-toast.wrong-scale {
+  color: #3a2000;
+  background: #f3d48a;
+  box-shadow:
+    0 0 20px rgba(243, 212, 138, 0.3),
+    0 0 40px rgba(243, 212, 138, 0.1),
+    0 4px 0 #a08030;
+}
+
+.hud-toast.wrong-scale.visible {
+  animation: toastWobble 0.4s ease-out;
+}
+
+.hud-toast.fall {
+  color: #fff;
+  background: var(--danger);
+  box-shadow:
+    0 0 30px rgba(224, 85, 85, 0.5),
+    0 0 80px rgba(224, 85, 85, 0.2),
+    0 4px 0 #8a2020;
+}
+
+.hud-toast.fall.visible {
+  animation: toastCrash 0.6s ease-out;
+}
+
+.hud-toast.victory {
+  color: #1a1324;
+  background: linear-gradient(135deg, var(--gold), #e8c050, #f7d77f, var(--gold));
+  background-size: 300% 300%;
+  box-shadow:
+    0 0 40px var(--gold-glow),
+    0 0 80px rgba(217, 164, 65, 0.3),
+    0 0 120px rgba(217, 164, 65, 0.1),
+    0 4px 0 #7a5518;
+  font-size: 16px;
+}
+
+.hud-toast.victory.visible {
+  animation: toastVictory 2s ease-out, toastShimmer 1.5s linear infinite;
+}
+
+/* Success pop with bounce */
+@keyframes toastSuccessPop {
+  0% { transform: translate(-50%, -50%) scale(0.5) rotate(-3deg); }
+  50% { transform: translate(-50%, -50%) scale(1.15) rotate(1deg); }
+  70% { transform: translate(-50%, -50%) scale(0.95) rotate(-0.5deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+}
+
+/* Wrong note wobble */
+@keyframes toastWobble {
+  0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  15% { transform: translate(-50%, -50%) scale(1.05) rotate(-4deg); }
+  30% { transform: translate(-50%, -50%) scale(1.02) rotate(3deg); }
+  45% { transform: translate(-50%, -50%) scale(1.01) rotate(-2deg); }
+  60% { transform: translate(-50%, -50%) scale(1) rotate(1deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+}
+
+/* Fall crash: shake + slam */
+@keyframes toastCrash {
+  0% { transform: translate(-50%, -80%) scale(1.3); }
+  15% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  25% { transform: translate(-50%, -50%) translateX(-8px) scale(1); }
+  35% { transform: translate(-50%, -50%) translateX(6px) scale(1); }
+  45% { transform: translate(-50%, -50%) translateX(-5px) scale(1); }
+  55% { transform: translate(-50%, -50%) translateX(3px) scale(1); }
+  70% { transform: translate(-50%, -50%) translateX(-2px) scale(1); }
+  100% { transform: translate(-50%, -50%) translateX(0) scale(1); }
+}
+
+/* Victory: grand entrance + glow */
+@keyframes toastVictory {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-10deg); filter: blur(8px) brightness(3); }
+  30% { transform: translate(-50%, -50%) scale(1.3) rotate(2deg); filter: blur(0) brightness(1.5); }
+  50% { transform: translate(-50%, -50%) scale(0.9) rotate(-1deg); filter: blur(0) brightness(1); }
+  70% { transform: translate(-50%, -50%) scale(1.05) rotate(0.5deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+}
+
+/* Victory shimmer (gradient shift) */
+@keyframes toastShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Toast shake (legacy fallback) */
+@keyframes toastShake {
+  0%, 100% { transform: translate(-50%, -50%) translateX(0) scale(1); }
+  20% { transform: translate(-50%, -50%) translateX(-5px) scale(1); }
+  40% { transform: translate(-50%, -50%) translateX(4px) scale(1); }
+  60% { transform: translate(-50%, -50%) translateX(-3px) scale(1); }
+  80% { transform: translate(-50%, -50%) translateX(2px) scale(1); }
+}

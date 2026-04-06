@@ -1,0 +1,19 @@
+/* Design tokens */
+:root {
+  --void: #0a0712;
+  --night-1: #110c1b;
+  --night-2: #1a1229;
+  --night-3: #251a38;
+  --surface: rgba(18, 12, 28, 0.92);
+  --surface-hover: rgba(28, 20, 42, 0.95);
+  --gold: #d9a441;
+  --gold-dim: #a07a2e;
+  --gold-glow: rgba(217, 164, 65, 0.25);
+  --paper: #f4e8cc;
+  --paper-dim: #b8a882;
+  --danger: #e05555;
+  --success: #5dd97a;
+  --border: #5a4230;
+  --border-bright: #8f6e3d;
+  --hud-bg: rgba(10, 7, 18, 0.78);
+}

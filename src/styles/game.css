@@ -1,0 +1,119 @@
+/* Game Container */
+#game-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 580;
+  background: #0d0816;
+  border: 3px solid var(--border);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 0 50px rgba(0, 0, 0, 0.4),
+    0 6px 32px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(217, 164, 65, 0.08);
+  overflow: hidden;
+  animation: fadeIn 0.8s ease-out 0.2s both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Insert Coin overlay */
+.insert-coin {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(ellipse at center, rgba(13, 8, 22, 0.6) 0%, rgba(13, 8, 22, 0.95) 70%);
+  transition: opacity 0.4s ease;
+}
+
+.insert-coin.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.insert-coin .coin {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 20px rgba(217, 164, 65, 0.5)) drop-shadow(0 0 40px rgba(217, 164, 65, 0.2));
+  animation: coinBounce 1.8s ease-in-out infinite, coinGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes coinBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes coinGlow {
+  0%, 100% { filter: drop-shadow(0 0 20px rgba(217, 164, 65, 0.5)) drop-shadow(0 0 40px rgba(217, 164, 65, 0.2)); }
+  50% { filter: drop-shadow(0 0 30px rgba(217, 164, 65, 0.8)) drop-shadow(0 0 60px rgba(217, 164, 65, 0.4)); }
+}
+
+.insert-text {
+  font-family: "Press Start 2P", monospace;
+  font-size: 28px;
+  color: var(--gold);
+  letter-spacing: 6px;
+  text-shadow:
+    0 0 20px var(--gold-glow),
+    0 0 40px rgba(217, 164, 65, 0.3),
+    0 4px 0 #6b4f1a;
+  animation: insertBlink 1s steps(1) infinite;
+}
+
+@keyframes insertBlink {
+  0%, 70% { opacity: 1; }
+  71%, 100% { opacity: 0; }
+}
+
+.coin-play-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 32px;
+  background: linear-gradient(135deg, var(--gold), #e8c050, var(--gold));
+  background-size: 200% 200%;
+  color: #1a1324;
+  font-family: "Press Start 2P", monospace;
+  font-size: 14px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7a5518, 0 0 24px var(--gold-glow);
+  letter-spacing: 2px;
+  animation: buttonShimmerCoin 3s ease-in-out infinite, coinPlayFloat 2s ease-in-out infinite;
+  transition: all 0.12s;
+  margin-top: 4px;
+}
+
+.coin-play-btn:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 4px 0 #7a5518, 0 0 36px rgba(217, 164, 65, 0.45);
+}
+
+.coin-play-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #7a5518;
+}
+
+@keyframes buttonShimmerCoin {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes coinPlayFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.insert-hint {
+  font-family: "VT323", monospace;
+  font-size: 18px;
+  color: var(--paper-dim);
+  letter-spacing: 1px;
+  opacity: 0.7;
+}

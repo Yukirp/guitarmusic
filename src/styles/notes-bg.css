@@ -1,0 +1,57 @@
+/* Falling musical notes + instruments background */
+#notes-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#notes-bg .note {
+  position: absolute;
+  top: -120px;
+  opacity: 0;
+  animation: noteFall linear infinite, notePulse ease-in-out infinite;
+  filter: drop-shadow(0 0 6px var(--gold-glow));
+  --item-scale: 1;
+}
+
+#notes-bg .note svg {
+  fill: var(--gold-dim);
+  color: var(--gold-dim);
+  opacity: 0.18;
+}
+
+#notes-bg .instrument svg {
+  opacity: 0.12;
+}
+
+#notes-bg .instrument {
+  filter: drop-shadow(0 0 10px var(--gold-glow));
+}
+
+@keyframes noteFall {
+  0% {
+    top: -150px;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    top: 110vh;
+    opacity: 0;
+  }
+}
+
+@keyframes notePulse {
+  0%, 100% {
+    transform: scale(calc(var(--item-scale) * 0.5)) rotate(-10deg);
+  }
+  50% {
+    transform: scale(calc(var(--item-scale) * 1.3)) rotate(10deg);
+  }
+}

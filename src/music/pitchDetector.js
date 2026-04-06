@@ -1,28 +1,7 @@
-// pitchDetection.js
-// Autocorrelation-based pitch detection and note conversion.
-//
-// How it works (high-level):
-// 1) We take a short slice of the microphone waveform (time domain buffer).
-// 2) Autocorrelation compares the buffer with time-shifted versions of itself.
-//    A repeating waveform lines up best at a shift equal to its period.
-// 3) The shift with the strongest correlation is converted to frequency:
-//    frequency = sampleRate / period.
-// 4) We map frequency to the nearest MIDI note, then to a note name.
+// src/music/pitchDetector.js
+// Deteccao de pitch via autocorrelacao e conversao frequencia->nota.
 
-const NOTE_NAMES = [
-  "C",
-  "C#",
-  "D",
-  "D#",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "G#",
-  "A",
-  "A#",
-  "B",
-];
+import { NOTE_NAMES } from "./noteConstants.js";
 
 export function autoCorrelate(buffer, sampleRate) {
   const size = buffer.length;
@@ -35,7 +14,7 @@ export function autoCorrelate(buffer, sampleRate) {
 
   rms = Math.sqrt(rms / size);
   if (rms < 0.01) {
-    return null; // Too quiet to trust.
+    return null;
   }
 
   const maxSamples = Math.floor(size / 2);
@@ -62,7 +41,7 @@ export function autoCorrelate(buffer, sampleRate) {
         bestOffset = offset;
       }
     } else if (foundGoodCorrelation && correlation < lastCorrelation) {
-      break; // Passed the peak.
+      break;
     }
 
     lastCorrelation = correlation;
@@ -75,11 +54,7 @@ export function autoCorrelate(buffer, sampleRate) {
     const shift = (next - prev) / denom;
     const frequency = sampleRate / (bestOffset + shift);
 
-    return {
-      frequency,
-      rms,
-      confidence: bestCorrelation,
-    };
+    return { frequency, rms, confidence: bestCorrelation };
   }
 
   return null;
@@ -93,12 +68,5 @@ export function frequencyToNoteInfo(frequency) {
   const octave = Math.floor(rounded / 12) - 1;
   const cents = Math.round((midi - rounded) * 100);
 
-  return {
-    frequency,
-    midi: rounded,
-    note,
-    octave,
-    name: `${note}${octave}`,
-    cents,
-  };
+  return { frequency, midi: rounded, note, octave, name: `${note}${octave}`, cents };
 }
