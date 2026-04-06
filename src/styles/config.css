@@ -244,9 +244,11 @@
   align-items: center;
   gap: 8px;
   padding: 11px 24px;
-  background: var(--gold);
+  background: linear-gradient(135deg, var(--gold), #e8c050, var(--gold));
+  background-size: 200% 200%;
   color: #1a1324;
   font-family: "Press Start 2P", monospace;
+  animation: buttonShimmer 3s ease-in-out infinite, buttonFloat 2s ease-in-out infinite;
   font-size: 11px;
   border: none;
   cursor: pointer;
@@ -271,4 +273,15 @@
   opacity: 0.6;
   cursor: not-allowed;
   filter: none;
+  animation: none;
+}
+
+@keyframes buttonShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes buttonFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }

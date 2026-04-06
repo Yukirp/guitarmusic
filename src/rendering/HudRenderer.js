@@ -122,8 +122,16 @@ export class HudRenderer {
     this._progressFill.style.width = `${pct}%`;
 
     const noteStr = nextNote || "★";
+    const noteChanged = this._nextNote.textContent !== noteStr;
     this._nextNote.textContent = noteStr;
     this._nextNoteGlow.textContent = noteStr;
+
+    // Trigger pop animation on note change
+    if (noteChanged) {
+      this._nextNote.classList.remove("note-change");
+      void this._nextNote.offsetWidth;
+      this._nextNote.classList.add("note-change");
+    }
 
     // Highlight matching scale chip
     this._scaleChips.forEach((chip) => {

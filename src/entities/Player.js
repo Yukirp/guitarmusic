@@ -69,7 +69,15 @@ export class Player {
       return;
     }
 
-    const dropDuration = 520;
+    const dropDuration = 580;
+
+    // Tumble rotation during fall
+    this.scene.tweens.add({
+      targets: this.sprite,
+      angle: { from: 0, to: Phaser.Math.Between(-25, 25) },
+      duration: dropDuration * 0.7,
+      ease: "Quad.In",
+    });
 
     this.scene.tweens.add({
       targets: this.sprite,
@@ -79,36 +87,84 @@ export class Player {
       ease: "Quad.In",
       onUpdate: () => {
         this.shadow.x = this.sprite.x;
+        // Shadow shrinks as player falls higher
+        const progress = (this.sprite.y - this.groundY + 8) / (targetY - this.groundY + 8);
+        this.shadow.setScale(Math.max(0.3, 1 - (1 - progress) * 0.5));
       },
-      onComplete: onComplete,
+      onComplete: () => {
+        // Reset rotation with a bounce
+        this.scene.tweens.add({
+          targets: this.sprite,
+          angle: 0,
+          duration: 150,
+          ease: "Back.Out",
+        });
+        this.shadow.setScale(1);
+        onComplete();
+      },
     });
   }
 
   shake() {
+    const origX = this.sprite.x;
+
+    // Rapid shake with increasing intensity
     this.scene.tweens.add({
       targets: this.sprite,
-      x: this.sprite.x + Phaser.Math.Between(-6, 6),
-      duration: 80,
+      x: origX + 8,
+      duration: 50,
       yoyo: true,
-      repeat: 1,
+      repeat: 3,
       ease: "Sine.InOut",
       onComplete: () => {
-        this.sprite.x = Math.round(this.sprite.x);
+        this.sprite.x = origX;
       },
+    });
+
+    // Brief red flash
+    this.sprite.setTint(0xff6666);
+    this.scene.time.delayedCall(200, () => {
+      this.sprite.clearTint();
     });
   }
 
   victoryBounce() {
+    // Gold tint cycling
+    const colors = [0xd9a441, 0xf7d77f, 0xe8c050, 0xffffff];
+    let colorIndex = 0;
+
     this.scene.tweens.add({
       targets: this.sprite,
-      y: this.sprite.y - 18,
+      y: this.sprite.y - 24,
       yoyo: true,
-      repeat: 5,
-      duration: 180,
+      repeat: 7,
+      duration: 200,
       ease: "Sine.InOut",
       onUpdate: () => {
         this.shadow.x = this.sprite.x;
       },
+      onYoyo: () => {
+        colorIndex = (colorIndex + 1) % colors.length;
+        this.sprite.setTint(colors[colorIndex]);
+      },
+      onRepeat: () => {
+        colorIndex = (colorIndex + 1) % colors.length;
+        this.sprite.setTint(colors[colorIndex]);
+      },
+      onComplete: () => {
+        this.sprite.setTint(0xd9a441);
+      },
+    });
+
+    // Pulsing scale
+    this.scene.tweens.add({
+      targets: this.sprite,
+      scaleX: { from: 1, to: 1.3 },
+      scaleY: { from: 1, to: 1.3 },
+      yoyo: true,
+      repeat: 3,
+      duration: 300,
+      ease: "Sine.InOut",
     });
   }
 

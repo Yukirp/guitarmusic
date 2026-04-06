@@ -35,27 +35,54 @@ export class Tower {
       return;
     }
 
+    // Pulsing alpha
     this._pulseTween = this.scene.tweens.add({
       targets: next.sprite,
-      alpha: { from: 1, to: 0.62 },
+      alpha: { from: 1, to: 0.55 },
       yoyo: true,
       repeat: -1,
-      duration: 300,
+      duration: 400,
+      ease: "Sine.InOut",
+    });
+
+    // Gold tint pulse on the label
+    this._labelTween = this.scene.tweens.add({
+      targets: next.label,
+      alpha: { from: 1, to: 0.6 },
+      yoyo: true,
+      repeat: -1,
+      duration: 400,
+      ease: "Sine.InOut",
+    });
+
+    // Gentle scale bounce on platform
+    this._scaleTween = this.scene.tweens.add({
+      targets: next.sprite,
+      scaleX: { from: 1, to: 1.06 },
+      scaleY: { from: 1, to: 1.06 },
+      yoyo: true,
+      repeat: -1,
+      duration: 600,
       ease: "Sine.InOut",
     });
   }
 
   markCorrect(platformData) {
-    platformData.sprite.setAlpha(1);
-    platformData.sprite.setTint(0x69c47a);
-    platformData.label.setColor("#102311");
     this._clearPulseTween();
+    platformData.sprite.setAlpha(1);
+    platformData.sprite.setScale(1);
+    platformData.sprite.setTint(0x69c47a);
+    platformData.label.setAlpha(1);
+    platformData.label.setColor("#102311");
   }
 
   resetAll() {
+    this._clearPulseTween();
     this.platforms.forEach((platform) => {
       platform.sprite.clearTint();
       platform.sprite.setAlpha(1);
+      platform.sprite.setScale(1);
+      platform.label.setAlpha(1);
       platform.label.setColor("#f9e6bc");
     });
   }
@@ -102,6 +129,14 @@ export class Tower {
     if (this._pulseTween) {
       this._pulseTween.stop();
       this._pulseTween = null;
+    }
+    if (this._labelTween) {
+      this._labelTween.stop();
+      this._labelTween = null;
+    }
+    if (this._scaleTween) {
+      this._scaleTween.stop();
+      this._scaleTween = null;
     }
   }
 }

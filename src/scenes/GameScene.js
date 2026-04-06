@@ -10,12 +10,14 @@ import { HudRenderer } from "../rendering/HudRenderer.js";
 import { Player } from "../entities/Player.js";
 import { Tower } from "../entities/Tower.js";
 import { InputManager } from "../input/InputManager.js";
+import { ParticleEffects } from "../rendering/ParticleEffects.js";
 
 export class GameScene extends Phaser.Scene {
   constructor(audioInput, options = {}) {
     super("GameScene");
     this.audioInput = audioInput;
     this.options = options;
+    this.comboCount = 0;
   }
 
   create() {
@@ -97,6 +99,9 @@ export class GameScene extends Phaser.Scene {
 
     this.inputManager.activate(this);
 
+    this.fx = new ParticleEffects(this);
+    this.fx.ambientTwinkle(this.worldTop, this.groundY);
+
     this.hud.setRestartCallback(() => this._restartGame());
     this.hud.setNoteClickCallback((note) => this._onNoteTriggered(note));
   }
@@ -166,8 +171,20 @@ export class GameScene extends Phaser.Scene {
   _onCorrectNote(platformData) {
     this.state.transitionTo(State.MOVING);
     this.tower.markCorrect(platformData);
+    this.comboCount++;
+
+    // Jump trail sparkles
+    const trailTimer = this.fx.jumpTrail(this.player.sprite, 420);
+
+    // Combo glow
+    this.fx.comboGlow(this.player.sprite, this.comboCount);
+
+    // Screen flash (green, subtle)
+    this.fx.screenFlash(0x5dd97a, 0.12, 180);
 
     this.player.jumpTo(platformData, (result) => {
+      if (trailTimer) trailTimer.destroy();
+
       if (result && result.interrupted) {
         this.state.reset();
         this._refreshHud("Pulo interrompido.", "#ffd88a");
@@ -176,36 +193,60 @@ export class GameScene extends Phaser.Scene {
 
       this.playerLevel = platformData.index;
 
+      // Landing burst + platform celebrate
+      this.fx.landingBurst(platformData.x, platformData.y);
+      this.fx.platformCelebrate(platformData.x, platformData.y);
+
       if (this.playerLevel >= this.tower.platformCount - 1) {
         this._onVictory();
         return;
       }
 
       this.state.transitionTo(State.IDLE);
-      this._refreshHud("Acerto! Subiu.", "#73e089");
+      const comboLabel = this.comboCount >= 3 ? ` COMBO x${this.comboCount}!` : "";
+      this._refreshHud(`Acerto! Subiu.${comboLabel}`, "#73e089");
       this.tower.highlightNext(this.playerLevel);
     });
   }
 
   _onScaleNoteButWrong(note, next) {
+    this.comboCount = 0;
     this._refreshHud(
       `Nota ${note} na escala, mas esperava ${next.note}`,
       "#f3d48a"
     );
     this.player.shake();
+
+    // Subtle warning flash
+    this.fx.screenFlash(0xf3d48a, 0.08, 150);
   }
 
   _onWrongScaleNote(note) {
+    this.comboCount = 0;
     this.state.transitionTo(State.FALLING);
     this.player.setTint(0xd65a5a);
-    this.cameras.main.shake(220, 0.008);
+
+    // Red explosion at player position
+    this.fx.wrongNoteBurst(this.player.x, this.player.y - 12);
+    this.fx.screenFlash(0xe05555, 0.25, 300);
+
+    // Stronger camera shake
+    this.cameras.main.shake(320, 0.015);
     this._refreshHud(`Nota ${note} fora da pentatonica. Caiu!`, "#ff8080");
 
+    // Fall trail
+    const fallTimer = this.fx.fallTrail(this.player.sprite, 520);
+
     this.player.fallTo(this.baseX, () => {
+      if (fallTimer) fallTimer.destroy();
       this.player.clearTint();
       this.playerLevel = -1;
       this.state.transitionTo(State.IDLE);
       this.tower.resetAll();
+
+      // Landing dust on ground
+      this.fx.landingBurst(this.baseX, this.groundY);
+
       this._refreshHud("Retornou ao inicio.", "#f6edcf");
       this.tower.highlightNext(this.playerLevel);
     });
@@ -214,6 +255,12 @@ export class GameScene extends Phaser.Scene {
   _onVictory() {
     this.state.transitionTo(State.VICTORY);
     this._refreshHud("Rei da torre!", "#f7d77f");
+
+    // Massive victory effects
+    this.fx.victoryExplosion(this.player.x, this.player.y - 20);
+    this.fx.screenFlash(0xd9a441, 0.35, 500);
+    this.cameras.main.shake(400, 0.01);
+
     this.player.victoryBounce();
 
     if (this.onStatus) {
