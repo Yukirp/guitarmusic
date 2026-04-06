@@ -1,0 +1,9 @@
+services:
+  guitarmusic:
+    build: .
+    container_name: guitarmusic
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+    restart: unless-stopped
