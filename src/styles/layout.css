@@ -1,0 +1,43 @@
+/* Layout */
+#app {
+  position: relative;
+  z-index: 1;
+  width: min(1040px, 96vw);
+  margin: 0 auto;
+  padding: 16px 0 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+/* Brand / Title */
+#brand {
+  text-align: center;
+  padding: 12px 0 14px;
+  animation: fadeSlideDown 0.7s ease-out both;
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.title {
+  margin: 0;
+  font-family: "Press Start 2P", monospace;
+  font-size: 24px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  text-shadow:
+    0 0 30px var(--gold-glow),
+    0 3px 0 #6b4f1a;
+  line-height: 1.3;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 22px;
+  color: var(--paper-dim);
+  letter-spacing: 0.5px;
+}

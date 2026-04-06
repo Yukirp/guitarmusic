@@ -1,0 +1,274 @@
+/* Config Panel */
+#ui {
+  width: 100%;
+  margin-top: -3px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 3px solid var(--border);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.35);
+  animation: slideUp 0.5s ease-out 0.4s both;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Config Row */
+.config-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.config-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.config-label {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.config-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* Key Chips */
+.key-chips {
+  display: flex;
+  gap: 2px;
+}
+
+.key-chip {
+  padding: 5px 7px;
+  font-family: "VT323", monospace;
+  font-size: 18px;
+  color: var(--paper-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid rgba(90, 66, 48, 0.5);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  min-width: 30px;
+  text-align: center;
+  line-height: 1;
+}
+
+.key-chip:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.key-chip:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.key-chip:hover {
+  background: rgba(217, 164, 65, 0.08);
+  border-color: var(--gold-dim);
+  color: var(--paper);
+}
+
+.key-chip.active {
+  background: rgba(217, 164, 65, 0.18);
+  border-color: var(--gold);
+  color: var(--gold);
+  text-shadow: 0 0 8px var(--gold-glow);
+}
+
+/* Scale Chips (config panel) */
+.scale-chips {
+  display: flex;
+  gap: 2px;
+}
+
+.scale-chip {
+  padding: 5px 12px;
+  font-family: "VT323", monospace;
+  font-size: 18px;
+  color: var(--paper-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid rgba(90, 66, 48, 0.5);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  line-height: 1;
+}
+
+.scale-chip:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.scale-chip:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.scale-chip:hover {
+  background: rgba(217, 164, 65, 0.08);
+  border-color: var(--gold-dim);
+  color: var(--paper);
+}
+
+.scale-chip.active {
+  background: rgba(217, 164, 65, 0.15);
+  border-color: var(--gold);
+  color: var(--gold);
+  text-shadow: 0 0 8px var(--gold-glow);
+}
+
+/* Toggle Switch */
+.toggle-switch {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: var(--paper-dim);
+  border-radius: 50%;
+  transition: all 0.2s;
+  pointer-events: none;
+}
+
+.toggle-switch[aria-checked="true"] {
+  background: rgba(217, 164, 65, 0.2);
+  border-color: var(--gold);
+}
+
+.toggle-switch[aria-checked="true"] .toggle-knob {
+  left: 22px;
+  background: var(--gold);
+}
+
+.toggle-hint {
+  font-size: 17px;
+  color: var(--paper-dim);
+  white-space: nowrap;
+}
+
+/* Upload Button */
+.upload-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px dashed rgba(90, 66, 48, 0.6);
+  color: var(--paper-dim);
+  font-family: "VT323", monospace;
+  font-size: 17px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.upload-btn:hover {
+  border-color: var(--gold-dim);
+  background: rgba(217, 164, 65, 0.06);
+  color: var(--paper);
+}
+
+.upload-btn svg {
+  flex-shrink: 0;
+}
+
+/* Music group + remove button */
+.music-group {
+  position: relative;
+}
+
+.remove-music-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: rgba(224, 85, 85, 0.12);
+  border: 1.5px solid rgba(224, 85, 85, 0.4);
+  border-radius: 4px;
+  color: var(--danger);
+  font-family: "VT323", monospace;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.remove-music-btn:hover {
+  background: rgba(224, 85, 85, 0.25);
+  border-color: var(--danger);
+}
+
+/* Actions Row */
+.actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 16px;
+}
+
+.status-text {
+  font-size: 19px;
+  color: var(--paper-dim);
+  letter-spacing: 0.3px;
+  margin: 0;
+}
+
+#startButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  background: var(--gold);
+  color: #1a1324;
+  font-family: "Press Start 2P", monospace;
+  font-size: 11px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7a5518, 0 0 20px var(--gold-glow);
+  transition: all 0.12s;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#startButton:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 4px 0 #7a5518, 0 0 30px rgba(217, 164, 65, 0.35);
+}
+
+#startButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #7a5518;
+}
+
+#startButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  filter: none;
+}

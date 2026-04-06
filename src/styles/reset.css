@@ -1,0 +1,49 @@
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100vh;
+  background: var(--void);
+  color: var(--paper);
+  font-family: "VT323", monospace;
+  overflow-x: hidden;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 10%, rgba(217, 164, 65, 0.05), transparent),
+    radial-gradient(ellipse 50% 50% at 85% 80%, rgba(90, 40, 120, 0.06), transparent),
+    linear-gradient(180deg, var(--void) 0%, var(--night-1) 30%, var(--night-2) 70%, var(--night-3) 100%);
+}
+
+/* Stars background */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 25% 8%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 40% 22%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1px 1px at 55% 5%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 70% 18%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 82% 12%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 93% 25%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 15% 35%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(1px 1px at 60% 32%, rgba(255, 255, 255, 0.4), transparent);
+  pointer-events: none;
+  z-index: 0;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
