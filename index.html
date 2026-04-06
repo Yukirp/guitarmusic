@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pentatonic King</title>
-    <link rel="stylesheet" href="style.css?v=20260401d" />
+    <link rel="stylesheet" href="style.css?v=20260406a" />
     <link
       href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
       rel="stylesheet"
@@ -12,65 +12,101 @@
   </head>
   <body>
     <main id="app">
-      <section id="ui" aria-label="Configuração do jogo">
-        <h1 class="title">Pentatonic King</h1>
-        <p class="subtitle">
-          Toque sua guitarra/violão para controlar os saltos na torre.
-        </p>
+      <!-- Title -->
+      <header id="brand">
+        <h1 class="title">PENTATONIC KING</h1>
+        <p class="subtitle">Toque seu instrumento. Escale a torre.</p>
+      </header>
 
-        <div class="menu">
-          <label class="menu-row" for="bgMusicInput">
-            <span class="label">Música de fundo</span>
-            <input id="bgMusicInput" type="file" accept="audio/*" />
-          </label>
+      <!-- Game viewport (dominant area) -->
+      <section id="game-container" aria-label="Area do jogo"></section>
 
-          <label class="menu-row" for="testMode">
-            <span class="label">Controle</span>
-            <span class="toggle-wrap">
-              <input id="testMode" type="checkbox" />
-              <span>Modo teste (teclado)</span>
-            </span>
-          </label>
+      <!-- Compact config panel below game -->
+      <section id="ui" aria-label="Configuracao do jogo">
+        <div class="config-row">
 
-          <label class="menu-row" for="songKey">
-            <span class="label">Tonalidade</span>
-            <select id="songKey">
-              <option value="C">C</option>
-              <option value="C#">C#</option>
-              <option value="D">D</option>
-              <option value="D#">D#</option>
-              <option value="E">E</option>
-              <option value="F">F</option>
-              <option value="F#">F#</option>
-              <option value="G">G</option>
-              <option value="G#">G#</option>
-              <option value="A" selected>A</option>
-              <option value="A#">A#</option>
-              <option value="B">B</option>
-            </select>
-          </label>
+          <!-- Key selection (chips) -->
+          <div class="config-group">
+            <span class="config-label">Tom</span>
+            <div class="key-chips" id="keyChips" role="radiogroup" aria-label="Tonalidade">
+              <button class="key-chip" data-value="C">C</button>
+              <button class="key-chip" data-value="C#">C#</button>
+              <button class="key-chip" data-value="D">D</button>
+              <button class="key-chip" data-value="D#">D#</button>
+              <button class="key-chip" data-value="E">E</button>
+              <button class="key-chip" data-value="F">F</button>
+              <button class="key-chip" data-value="F#">F#</button>
+              <button class="key-chip" data-value="G">G</button>
+              <button class="key-chip" data-value="G#">G#</button>
+              <button class="key-chip active" data-value="A">A</button>
+              <button class="key-chip" data-value="A#">A#</button>
+              <button class="key-chip" data-value="B">B</button>
+            </div>
+          </div>
 
-          <label class="menu-row" for="scaleType">
-            <span class="label">Pentatônica</span>
-            <select id="scaleType">
-              <option value="minor" selected>Menor</option>
-              <option value="major">Maior</option>
-            </select>
-          </label>
+          <div class="config-divider"></div>
 
-          <p class="menu-note">
-            Modo teste: acerte a nota da Proxima plataforma; 0 derruba.
-          </p>
+          <!-- Scale type (chip toggle) -->
+          <div class="config-group">
+            <span class="config-label">Escala</span>
+            <div class="scale-chips" id="scaleChips" role="radiogroup" aria-label="Tipo de escala">
+              <button class="scale-chip active" data-value="minor">Menor</button>
+              <button class="scale-chip" data-value="major">Maior</button>
+            </div>
+          </div>
+
+          <div class="config-divider"></div>
+
+          <!-- Test mode toggle -->
+          <div class="config-group">
+            <span class="config-label">Teclado</span>
+            <button class="toggle-switch" id="testMode" role="switch" aria-checked="false" aria-label="Modo teste">
+              <span class="toggle-knob"></span>
+            </button>
+            <span class="toggle-hint" id="toggleHint">Microfone</span>
+          </div>
+
+          <div class="config-divider"></div>
+
+          <!-- Music file upload -->
+          <div class="config-group music-group">
+            <label class="upload-btn" for="bgMusicInput">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+              <span id="uploadLabel">Adicionar musica</span>
+            </label>
+            <input id="bgMusicInput" type="file" accept="audio/*" hidden />
+            <button id="removeMusic" class="remove-music-btn" type="button" aria-label="Remover musica" hidden>&times;</button>
+          </div>
         </div>
 
-        <button id="startButton" type="button">Iniciar + Ativar Microfone</button>
-        <p id="status">Escolha a música e clique em iniciar.</p>
+        <!-- Actions row -->
+        <div class="actions-row">
+          <p id="status" class="status-text">Escolha o tom e clique em jogar.</p>
+          <button id="startButton" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            JOGAR
+          </button>
+        </div>
       </section>
-
-      <section id="game-container" aria-label="Área do jogo"></section>
     </main>
 
+    <!-- Hidden selects for JS compatibility -->
+    <select id="songKey" hidden>
+      <option value="C">C</option><option value="C#">C#</option>
+      <option value="D">D</option><option value="D#">D#</option>
+      <option value="E">E</option><option value="F">F</option>
+      <option value="F#">F#</option><option value="G">G</option>
+      <option value="G#">G#</option><option value="A" selected>A</option>
+      <option value="A#">A#</option><option value="B">B</option>
+    </select>
+    <select id="scaleType" hidden>
+      <option value="minor" selected>Menor</option>
+      <option value="major">Maior</option>
+    </select>
+
     <script src="phaser.min.js?v=3.80.1-local"></script>
-    <script type="module" src="main.js?v=20260401m"></script>
+    <script type="module" src="main.js"></script>
   </body>
 </html>
